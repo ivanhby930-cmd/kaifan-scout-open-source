@@ -1,0 +1,87 @@
+<view class="page-shell store-page">
+  <app-header title="店铺档案" eyebrow="分类档案" back />
+
+  <view class="store-content">
+    <view wx:if="{{loading}}" class="store-state card">
+      <text>正在读取店铺档案</text>
+    </view>
+
+    <view wx:elif="{{error}}" class="store-state store-state--error card">
+      <text>{{error}}</text>
+    </view>
+
+    <view wx:else>
+      <view class="store-identity">
+        <text class="store-identity__name">{{profile.storeName}}</text>
+        <text class="store-identity__location">{{profile.locationText || '地点待补'}}</text>
+        <view class="store-path">
+          <text>{{profile.classification.majorCategory || '大品类待补'}}</text>
+          <text>{{profile.classification.minorCategory || '小品类待补'}}</text>
+          <text>{{profile.classification.venueType || '位置待补'}}</text>
+          <text>{{profile.classification.floorLevel || '楼层待补'}}</text>
+        </view>
+        <button class="button-primary store-identity__estimate" bindtap="openEstimator">经营测算</button>
+      </view>
+
+      <view wx:for="{{sections}}" wx:key="id" class="store-section card">
+        <view class="store-section__head">
+          <text class="store-section__title">{{item.title}}</text>
+          <text class="store-section__copy">{{item.description}}</text>
+        </view>
+        <view class="store-section__fields">
+          <view wx:for="{{item.fields}}" wx:for-item="field" wx:key="path" class="store-field">
+            <text class="store-field__label">{{field.label}}</text>
+            <picker wx:if="{{field.control === 'select'}}" range="{{field.options}}" value="{{field.optionIndex}}" data-path="{{field.path}}" bindchange="onFieldSelect">
+              <view class="store-control store-picker">{{field.value || '请选择'}}</view>
+            </picker>
+            <view wx:else class="store-control-row">
+              <input class="store-control {{field.unit ? 'store-input--unit' : ''}}" type="{{field.control === 'text' ? 'text' : field.inputType}}" value="{{field.value}}" placeholder="{{field.placeholder}}" data-path="{{field.path}}" bindinput="onFieldInput" />
+              <text wx:if="{{field.unit}}" class="store-control-row__unit">{{field.unit}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{estimates.length}}" class="store-history">
+        <text class="store-list-title">经营测算历史 · {{estimates.length}}</text>
+        <view wx:for="{{estimates}}" wx:key="estimateId" class="estimate-card card">
+          <view class="estimate-card__head">
+            <text>{{item.createdText}}</text>
+            <text>可信度 {{item.confidence}}</text>
+          </view>
+          <text class="estimate-card__meta">{{item.sourceText}} · 公式 {{item.formulaVersion}}</text>
+          <text class="estimate-card__detail">输入：{{item.inputSummary}}</text>
+          <view wx:if="{{item.metrics.length}}" class="estimate-card__metrics">
+            <view wx:for="{{item.metrics}}" wx:key="label">
+              <text>{{item.label}}</text>
+              <text>{{item.value}}</text>
+            </view>
+          </view>
+          <text wx:else class="estimate-card__empty">该快照暂没有可展示指标</text>
+          <text wx:if="{{item.missingText}}" class="estimate-card__detail">仍缺：{{item.missingText}}</text>
+        </view>
+      </view>
+
+      <view class="store-records">
+        <text class="store-list-title">相关侦察记录 · {{records.length}}</text>
+        <button wx:for="{{records}}" wx:key="recordNo" class="store-record card" data-record-no="{{item.recordNo}}" bindtap="openRecord">
+          <text class="store-record__code {{item.typeClass}}">{{item.typeCode}}</text>
+          <view>
+            <text class="store-record__title">{{item.title}}</text>
+            <text class="store-record__meta">{{item.typeLabel}} · {{item.observedText}}</text>
+          </view>
+          <text class="store-record__action">查看</text>
+        </button>
+        <text wx:if="{{!records.length}}" class="store-records__empty">暂无关联侦察记录</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!loading && !error}}" class="store-action safe-action">
+    <view>
+      <text class="store-action__label">档案修改状态</text>
+      <text class="store-action__copy">{{saveStatus}}</text>
+    </view>
+    <button class="button-primary" bindtap="saveProfile">保存档案</button>
+  </view>
+</view>

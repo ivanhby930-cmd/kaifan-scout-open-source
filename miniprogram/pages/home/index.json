@@ -1,0 +1,7 @@
+{
+  "usingComponents": {
+    "app-header": "/components/app-header/index"
+  },
+  "enablePullDownRefresh": true,
+  "backgroundColor": "#F3F0E8"
+}

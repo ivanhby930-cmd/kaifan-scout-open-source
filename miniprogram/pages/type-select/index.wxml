@@ -1,0 +1,33 @@
+<view class="page-shell">
+  <app-header title="新建侦察" eyebrow="选择记录类型" back />
+
+  <view class="page-content selector">
+    <view class="selector__intro">
+      <text class="section-title">这次，你在侦察什么？</text>
+      <text class="selector__copy">五类记录使用不同字段；灵感闪记可以以后再转换。</text>
+    </view>
+
+    <button class="estimator-entry card" bindtap="openEstimator">
+      <view>
+        <text class="estimator-entry__title">店铺经营测算</text>
+        <text class="estimator-entry__copy">部分信息也能先算营收、平效和人效</text>
+      </view>
+      <text class="estimator-entry__action">打开</text>
+    </button>
+
+    <view class="type-stack">
+      <button wx:for="{{types}}" wx:key="value" class="type-card card type-card--{{item.value}} {{lastType === item.value ? 'type-card--recent' : ''}}" data-type="{{item.value}}" bindtap="chooseType">
+        <view class="type-card__body">
+          <view class="type-card__head">
+            <text class="type-card__title">{{item.label}}</text>
+            <text wx:if="{{lastType === item.value}}" class="type-card__recent">上次使用</text>
+            <text wx:if="{{item.hasDraft}}" class="type-card__recent">有本地草稿</text>
+          </view>
+          <text class="type-card__summary">{{item.summary}}</text>
+          <text class="type-card__prompt">{{item.prompt}}</text>
+        </view>
+      </button>
+    </view>
+
+  </view>
+</view>

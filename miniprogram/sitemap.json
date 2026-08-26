@@ -1,0 +1,9 @@
+{
+  "desc": "仅本人使用的本地侦察知识库",
+  "rules": [
+    {
+      "action": "disallow",
+      "page": "*"
+    }
+  ]
+}

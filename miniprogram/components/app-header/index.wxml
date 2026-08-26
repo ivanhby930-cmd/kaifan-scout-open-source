@@ -1,0 +1,11 @@
+<view class="header-spacer" style="height: {{layout.headerHeight}}px;">
+  <view class="header" style="height: {{layout.headerHeight}}px; padding-top: {{layout.statusBarHeight}}px; padding-right: {{layout.rightInset}}px;">
+    <view class="header__content" style="height: {{layout.navContentHeight}}px;">
+      <button wx:if="{{back}}" class="header__back" bindtap="goBack" aria-label="返回上一页">返回</button>
+      <view class="header__identity">
+        <text wx:if="{{eyebrow}}" class="header__eyebrow">{{eyebrow}}</text>
+        <text class="header__title">{{title}}</text>
+      </view>
+    </view>
+  </view>
+</view>

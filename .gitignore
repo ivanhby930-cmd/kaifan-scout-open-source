@@ -1,0 +1,17 @@
+node_modules/
+miniprogram/miniprogram_npm/
+.verify-output/
+.qa-artifacts/
+.devtools-output/
+coverage/
+dist/
+desktop/runtime/
+desktop/**/*.sqlite
+desktop/**/*.sqlite-journal
+desktop/**/*.sqlite-shm
+desktop/**/*.sqlite-wal
+miniprogram/env.private.js
+project.private.config.json
+miniprogram/env.private.js
+*.local
+.DS_Store

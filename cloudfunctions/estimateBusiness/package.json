@@ -1,0 +1,12 @@
+{
+  "name": "kfcd-estimate-business",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": ">=16.13"
+  },
+  "dependencies": {
+    "wx-server-sdk": "4.0.2"
+  }
+}

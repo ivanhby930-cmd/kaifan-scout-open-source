@@ -1,0 +1,16 @@
+{
+  "appid": "touristappid",
+  "projectname": "kaifan-scout-open-source",
+  "description": "Kaifan Scout open-source snapshot",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "setting": {
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "urlCheck": true,
+    "checkInvalidKey": true,
+    "checkSiteMap": true
+  }
+}

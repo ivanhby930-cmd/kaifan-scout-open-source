@@ -1,0 +1,121 @@
+<view class="page-shell export-page">
+  <app-header title="筛选与导出" eyebrow="AI 侦察包" back />
+
+  <view class="export-content">
+    <view class="export-intro">
+      <view class="section-title">
+        <text class="section-title__line">把本轮侦察，</text>
+        <text class="section-title__line">交给电脑端 AI。</text>
+      </view>
+      <text class="export-intro__copy">records.json 是权威数据源；生成成功以前不会显示假链接或假完成状态。</text>
+    </view>
+
+    <view class="export-stats">
+      <view>
+        <text>{{recordCount}}</text>
+        <text>筛选记录</text>
+      </view>
+      <view>
+        <text>{{imageCount}}</text>
+        <text>图片</text>
+      </view>
+      <view>
+        <text>{{audioCount}}</text>
+        <text>音频</text>
+      </view>
+      <view>
+        <text>{{estimatedTextSize}}</text>
+        <text>文字估算</text>
+      </view>
+    </view>
+
+    <view class="export-section">
+      <view class="export-section__head">
+        <text class="export-section__number">01</text>
+        <text class="export-section__title">本次范围</text>
+      </view>
+      <view class="filter-summary">
+        <text wx:for="{{filterSummary}}" wx:key="*this">{{item}}</text>
+      </view>
+      <text class="export-section__note">导出使用进入本页时的同一筛选快照，共 {{recordCount}} 条。</text>
+    </view>
+
+    <view class="export-section">
+      <view class="export-section__head">
+        <text class="export-section__number">02</text>
+        <text class="export-section__title">选择包型</text>
+      </view>
+      <view class="choice-stack">
+        <button wx:for="{{packageTypes}}" wx:key="value" class="choice-card {{packageType === item.value ? 'choice-card--active' : ''}}" data-value="{{item.value}}" bindtap="choosePackage">
+          <view>
+            <text class="choice-card__title">{{item.label}}</text>
+            <text class="choice-card__copy">{{item.description}}</text>
+          </view>
+          <text class="choice-card__state">{{packageType === item.value ? '已选择' : '选择'}}</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="export-section">
+      <view class="export-section__head">
+        <text class="export-section__number">03</text>
+        <text class="export-section__title">媒体范围</text>
+      </view>
+      <view class="choice-stack">
+        <button wx:for="{{mediaModes}}" wx:key="value" class="choice-card choice-card--compact {{mediaMode === item.value ? 'choice-card--active' : ''}} {{item.disabled ? 'choice-card--disabled' : ''}}" data-value="{{item.value}}" bindtap="chooseMediaMode">
+          <view>
+            <text class="choice-card__title">{{item.label}}</text>
+            <text class="choice-card__copy">{{item.description}}</text>
+          </view>
+          <text class="choice-card__state">{{mediaMode === item.value ? '已选择' : ''}}</text>
+        </button>
+      </view>
+      <text wx:if="{{packageType === 'full_backup'}}" class="export-section__note">完整备份忽略首页筛选并包含回收站，固定尝试复制全库原始媒体；示例文件或已失效本地路径会在 media-manifest.json 标为缺失。</text>
+      <text class="export-section__note">当前选择预计：{{mediaEstimateText}}。超过 32 MB 时会要求缩小范围，避免本机打包耗尽内存。</text>
+    </view>
+
+    <view wx:if="{{error}}" class="export-error">
+      <text>生成失败</text>
+      <text>{{error}}</text>
+      <text>没有创建“成功”记录，可修正后重试。</text>
+    </view>
+
+    <view wx:if="{{result}}" class="export-result">
+      <view class="export-result__head">
+        <icon type="success" size="26" color="#315B53" />
+        <view>
+          <text class="export-result__title">{{result.cloud ? '云端文件已真实生成' : '本地文件已真实生成'}}</text>
+          <text class="export-result__copy">{{result.recordCount}} 条记录 · 纳入 {{result.includedMediaCount}} 个媒体 · {{result.includedSizeText}}</text>
+        </view>
+      </view>
+      <view class="export-result__files">
+        <text wx:for="{{result.filesText}}" wx:key="*this">{{item}}</text>
+        <text wx:if="{{result.cloud}}">{{result.linksText}}</text>
+        <text wx:else>ZIP · {{result.zipPath}}</text>
+      </view>
+      <text wx:if="{{result.missingMediaCount}}" class="export-result__warning">{{result.missingMediaCount}} 个媒体路径当前不可读取，已在清单标记，没有伪装为已包含。</text>
+      <text wx:if="{{!result.historySaved}}" class="export-result__warning">文件已生成，但本机空间不足导致“最近生成”历史未持久化；请现在复制路径或发送文件。</text>
+      <view class="export-result__actions">
+        <button class="button-secondary" bindtap="copyPath">{{result.cloud ? '复制下载链接' : '复制文件路径'}}</button>
+        <button class="button-primary" bindtap="shareResult">{{result.cloud ? '复制到电脑' : '发送文件'}}</button>
+      </view>
+      <button class="button-secondary export-result__followup" bindtap="createFollowUp">建立下一轮待验证任务</button>
+    </view>
+
+    <view wx:if="{{history.length}}" class="export-history">
+      <text class="export-history__title">本机最近生成</text>
+      <view wx:for="{{history}}" wx:key="generatedAt" class="export-history__item">
+        <text>{{item.packageType === 'full_backup' ? '完整备份包' : 'AI 轻量包'}} · {{item.recordCount}} 条</text>
+        <text>{{item.generatedAt}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="export-action safe-action">
+    <view>
+      <text class="export-action__label">{{cloudMode && packageType === 'ai_light' ? '生成云端 JSON 与 Markdown 下载链接' : '将真实写入 5 个基础文件与 ZIP'}}</text>
+      <text class="export-action__copy">{{cloudMode && packageType === 'ai_light' ? '媒体保留 fileID 映射' : '媒体按所选范围纳入'}}</text>
+    </view>
+    <button class="button-primary" disabled="{{generating || !recordCount}}" bindtap="generateExport">{{generating ? '正在生成…' : '生成侦察包'}}</button>
+  </view>
+</view>

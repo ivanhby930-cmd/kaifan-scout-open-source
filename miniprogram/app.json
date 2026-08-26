@@ -1,0 +1,26 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/type-select/index",
+    "pages/editor/index",
+    "pages/detail/index",
+    "pages/store/index",
+    "pages/estimator/index",
+    "pages/export/index"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundTextStyle": "dark",
+    "backgroundColor": "#F3F0E8"
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于记录你实地侦察的位置，可拒绝并手工填写"
+    }
+  },
+  "requiredPrivateInfos": [
+    "chooseLocation",
+    "getLocation"
+  ],
+  "sitemapLocation": "sitemap.json"
+}

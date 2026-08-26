@@ -1,0 +1,273 @@
+<view class="page-shell">
+  <app-header title="KFCD" eyebrow="开饭成功 · 餐饮创业侦察" />
+
+  <view class="page-content home">
+    <view class="hero">
+      <view class="hero__stats">
+        <button class="hero__stat {{inboxShortcutActive ? 'hero__stat--active' : ''}}" data-status="inbox" bindtap="quickStatus">
+          <text class="hero__label">待整理</text>
+          <text class="hero__number">{{inboxCount}}</text>
+        </button>
+        <button class="hero__stat {{verifyShortcutActive ? 'hero__stat--active' : ''}}" data-status="to_verify" bindtap="quickStatus">
+          <text class="hero__label">待验证</text>
+          <text class="hero__number">{{toVerifyCount}}</text>
+        </button>
+      </view>
+    </view>
+
+    <view class="searchbar">
+      <icon class="searchbar__icon" type="search" size="16" color="#69736E" />
+      <input class="searchbar__input" value="{{filters.keyword}}" placeholder="搜店名、品类、地点或记录内容" bindinput="onKeywordInput" confirm-type="search" />
+      <button wx:if="{{filters.keyword}}" class="searchbar__clear" bindtap="clearKeyword">清除</button>
+    </view>
+
+    <view class="view-switch" role="tablist">
+      <button class="view-switch__item {{viewMode === 'archive' ? 'view-switch__item--active' : ''}}" data-view="archive" bindtap="switchView">
+        <text class="view-switch__title">分类档案</text>
+        <text class="view-switch__copy">按店铺聚合</text>
+      </button>
+      <button class="view-switch__item {{viewMode === 'recent' ? 'view-switch__item--active' : ''}}" data-view="recent" bindtap="switchView">
+        <text class="view-switch__title">最近记录</text>
+        <text class="view-switch__copy">按时间查看</text>
+      </button>
+    </view>
+
+    <view wx:if="{{viewMode === 'archive'}}" class="classification-guide">
+      <view class="classification-guide__head">
+        <view>
+          <text class="classification-guide__title">按分类找店</text>
+          <text class="classification-guide__copy">一次选择品类、位置与楼层</text>
+        </view>
+      </view>
+      <button class="classification-summary {{activeFilterCount ? 'classification-summary--active' : ''}}" bindtap="openFilters">
+        <view class="classification-summary__body">
+          <text class="classification-summary__label">分类筛选</text>
+          <text class="classification-summary__value">{{classificationSummary}}</text>
+        </view>
+        <text class="classification-summary__action">{{activeFilterCount ? activeFilterCount + ' 项' : '选择'}}</text>
+      </button>
+    </view>
+
+    <view class="list-toolbar">
+      <view>
+        <text class="list-toolbar__title">{{viewMode === 'archive' ? '店铺档案' : '最近侦察'}}</text>
+        <text class="list-toolbar__count">{{viewMode === 'archive' ? archiveGroups.length + ' 组 · ' : ''}}{{cards.length}} 条</text>
+      </view>
+      <view class="list-toolbar__actions">
+        <button class="toolbar-button" bindtap="exportCurrent">导出</button>
+      </view>
+    </view>
+
+    <view wx:if="{{loading}}" class="list-state card">
+      <text class="list-state__title">正在读取本地档案</text>
+      <text class="list-state__copy">不会连接正式云环境</text>
+    </view>
+
+    <view wx:elif="{{loadError}}" class="list-state list-state--error card">
+      <text class="list-state__title">本地档案读取失败</text>
+      <text class="list-state__copy">{{loadError}}</text>
+      <button class="button-secondary" bindtap="retryLoad">重新读取</button>
+    </view>
+
+    <view wx:elif="{{cards.length && viewMode === 'archive'}}" class="archive-list">
+      <view wx:for="{{archiveGroups}}" wx:for-item="group" wx:for-index="groupIndex" wx:key="groupId" class="archive-group card">
+        <view class="archive-group__head">
+          <view class="archive-group__identity">
+            <text class="archive-group__eyebrow">{{group.isUnclassified ? '待归档记录' : '店铺档案'}}</text>
+            <text class="archive-group__name">{{group.storeName}}</text>
+            <text wx:if="{{group.locationText}}" class="archive-group__location">{{group.locationText}}</text>
+          </view>
+          <view class="archive-group__tools">
+            <text class="archive-group__count">{{group.recordCount}} 条</text>
+            <button wx:if="{{!group.isUnclassified}}" class="archive-group__open" data-store-key="{{group.storeRouteKey}}" bindtap="openStore">档案</button>
+          </view>
+        </view>
+        <view wx:if="{{group.isUnclassified}}" class="archive-group__unclassified">缺少店铺 / 铺位名称，补齐后会自动归入对应门店。</view>
+        <view wx:else class="archive-group__path">
+          <view>
+            <text>大品类</text>
+            <text>{{group.majorCategory || '待补'}}</text>
+          </view>
+          <view>
+            <text>小品类</text>
+            <text>{{group.minorCategory || '待补'}}</text>
+          </view>
+          <view>
+            <text>位置</text>
+            <text>{{group.venueType || '待补'}}</text>
+          </view>
+          <view>
+            <text>楼层</text>
+            <text>{{group.floorLevel || '待补'}}</text>
+          </view>
+        </view>
+        <view class="archive-group__records">
+          <button wx:for="{{group.records}}" wx:for-item="recordItem" wx:key="recordNo" class="archive-record" data-record-no="{{recordItem.recordNo}}" bindtap="openRecord">
+            <text class="archive-record__code {{recordItem.typeClass}}">{{recordItem.typeCode}}</text>
+            <view class="archive-record__body">
+              <text class="archive-record__title">{{recordItem.title}}</text>
+              <text wx:if="{{group.isUnclassified}}" class="archive-record__classification">{{recordItem.classificationText}} · {{recordItem.locationText}}</text>
+              <view class="archive-record__meta">
+                <text>{{recordItem.typeLabel}} · {{recordItem.observedText}}</text>
+                <text class="archive-record__status">{{recordItem.statusLabel}}</text>
+              </view>
+            </view>
+          </button>
+        </view>
+      </view>
+    </view>
+
+    <view wx:elif="{{cards.length}}" class="record-list">
+      <button wx:for="{{cards}}" wx:key="recordNo" class="record-card card {{item.deletedAt ? 'record-card--deleted' : ''}}" data-record-no="{{item.recordNo}}" bindtap="openRecord">
+        <view class="record-card__rail {{item.typeClass}}"></view>
+        <view class="record-card__body">
+          <view class="record-card__top">
+            <view class="record-card__identity">
+              <text class="record-card__code {{item.typeClass}}">{{item.typeCode}}</text>
+              <text class="record-card__type">{{item.typeLabel}}</text>
+            </view>
+            <text class="status-pill status-pill--{{item.status}}">{{item.deletedAt ? '已删除' : item.statusLabel}}</text>
+          </view>
+          <text class="record-card__title">{{item.title}}</text>
+          <text class="record-card__classification">{{item.storeName || '店铺待补'}} · {{item.classificationText}}</text>
+          <text class="record-card__facts">{{item.facts || item.judgement || '尚未补充文字内容'}}</text>
+          <image wx:if="{{item.thumbnailPath}}" class="record-card__thumbnail" src="{{item.thumbnailPath}}" mode="aspectFill" lazy-load />
+          <view class="record-card__meta">
+            <text>{{item.observedText}}</text>
+            <text>·</text>
+            <text class="record-card__location">{{item.locationText}}</text>
+          </view>
+          <view class="record-card__signals" wx:if="{{item.imageCount || item.audioCount || item.questionCount}}">
+            <text wx:if="{{item.imageCount}}">图片 {{item.imageCount}}</text>
+            <text wx:if="{{item.audioCount}}">录音 {{item.audioCount}}</text>
+            <text wx:if="{{item.questionCount}}">待验证 {{item.questionCount}}</text>
+          </view>
+          <view class="record-card__tags" wx:if="{{item.tags.length}}">
+            <text wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this" class="record-card__tag">#{{tag}}</text>
+          </view>
+        </view>
+      </button>
+    </view>
+
+    <view wx:else class="empty card">
+      <text class="empty__title">{{emptyTitle}}</text>
+      <text class="empty__copy">{{emptyCopy}}</text>
+      <button wx:if="{{activeFilterCount}}" class="button-secondary empty__button" bindtap="clearFilters">清除筛选</button>
+      <button wx:else class="button-secondary empty__button" bindtap="createRecord">开始第一次铺位考察</button>
+    </view>
+  </view>
+
+  <view wx:if="{{!keyboardOpen}}" class="action-dock safe-action">
+    <button class="action-dock__idea" bindtap="quickIdea">
+      <text class="action-dock__small">先记一句</text>
+      <text class="action-dock__label">灵感闪记</text>
+    </button>
+    <button class="action-dock__primary" bindtap="createRecord">开始铺位考察</button>
+  </view>
+
+  <view wx:if="{{filterOpen}}" class="sheet-mask" bindtap="closeFilters" catchtouchmove="preventTouchMove">
+    <view class="filter-sheet" catchtap="stopBubble">
+      <view class="filter-sheet__handle"></view>
+      <view class="filter-sheet__head">
+        <view>
+          <text class="section-kicker">组合条件</text>
+          <text class="filter-sheet__title">筛选侦察记录</text>
+        </view>
+        <button class="button-quiet" bindtap="clearFilters">全部清除</button>
+      </view>
+
+      <scroll-view class="filter-sheet__scroll" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}">
+        <view class="filter-group filter-group--classification">
+          <text class="filter-group__label">大品类</text>
+          <view class="chip-row">
+            <button wx:for="{{filterMajorCategories}}" wx:key="value" class="chip {{item.selected ? 'chip--active' : ''}}" data-value="{{item.value}}" bindtap="toggleMajorCategory">{{item.value}}</button>
+          </view>
+        </view>
+
+        <view class="filter-group filter-group--classification">
+          <text class="filter-group__label">小品类</text>
+          <view wx:if="{{filterMinorCategories.length}}" class="chip-row">
+            <button wx:for="{{filterMinorCategories}}" wx:key="value" class="chip {{item.selected ? 'chip--active' : ''}}" data-value="{{item.value}}" bindtap="toggleMinorCategory">{{item.value}}</button>
+          </view>
+          <text wx:else class="filter-group__help">先选择大品类，再选择对应的小品类。</text>
+        </view>
+
+        <view class="filter-group filter-group--classification">
+          <text class="filter-group__label">位置</text>
+          <view class="chip-row">
+            <button wx:for="{{filterVenueTypes}}" wx:key="value" class="chip {{item.selected ? 'chip--active' : ''}}" data-value="{{item.value}}" bindtap="toggleVenueType">{{item.value}}</button>
+          </view>
+        </view>
+
+        <view class="filter-group filter-group--classification">
+          <text class="filter-group__label">楼层</text>
+          <view class="chip-row">
+            <button wx:for="{{filterFloorLevels}}" wx:key="value" class="chip {{item.selected ? 'chip--active' : ''}}" data-value="{{item.value}}" bindtap="toggleFloorLevel">{{item.value}}</button>
+          </view>
+        </view>
+
+        <view class="filter-group">
+          <text class="filter-group__label">记录类型</text>
+          <view class="chip-row">
+            <button wx:for="{{filterTypes}}" wx:key="value" class="chip {{item.selected ? 'chip--active' : ''}}" data-value="{{item.value}}" bindtap="toggleType">{{item.shortLabel}}</button>
+          </view>
+        </view>
+
+        <view class="filter-group">
+          <text class="filter-group__label">整理状态</text>
+          <view class="chip-row">
+            <button wx:for="{{filterStatuses}}" wx:key="value" class="chip {{item.selected ? 'chip--active' : ''}}" data-value="{{item.value}}" bindtap="toggleStatus">{{item.label}}</button>
+          </view>
+        </view>
+
+        <view class="filter-group" wx:if="{{tags.length}}">
+          <text class="filter-group__label">标签</text>
+          <view class="chip-row">
+            <button wx:for="{{filterTags}}" wx:key="label" class="chip {{item.selected ? 'chip--active' : ''}}" data-value="{{item.label}}" bindtap="toggleTag" bindlongpress="hideTag">#{{item.label}} · {{item.count}}</button>
+          </view>
+          <text class="filter-group__help">点按筛选；长按仅停止今后推荐，不改历史记录。</text>
+          <view wx:if="{{hiddenTags.length}}" class="hidden-tags">
+            <text class="hidden-tags__label">已停止推荐</text>
+            <button wx:for="{{hiddenTags}}" wx:key="label" class="chip" data-value="{{item.label}}" bindtap="restoreTag">恢复 #{{item.label}}</button>
+          </view>
+        </view>
+
+        <view class="filter-group">
+          <text class="filter-group__label">地点关键词</text>
+          <input class="field-input" value="{{draftFilters.location}}" placeholder="商圈、店名或地址" bindinput="onLocationInput" />
+        </view>
+
+        <view class="filter-group">
+          <text class="filter-group__label">实际观察日期</text>
+          <view class="date-grid">
+            <picker mode="date" bindchange="onStartDate">
+              <view class="field-input field-input--picker">{{startDateLabel}}</view>
+            </picker>
+            <picker mode="date" bindchange="onEndDate">
+              <view class="field-input field-input--picker">{{endDateLabel}}</view>
+            </picker>
+          </view>
+          <view class="date-clear" wx:if="{{draftFilters.startAt || draftFilters.endAt}}">
+            <button class="button-quiet" data-key="startAt" bindtap="clearDate">清除开始</button>
+            <button class="button-quiet" data-key="endAt" bindtap="clearDate">清除结束</button>
+          </view>
+        </view>
+
+        <view class="filter-group">
+          <button class="trash-toggle {{draftFilters.deletedOnly ? 'trash-toggle--active' : ''}}" bindtap="toggleTrash">
+            <view>
+              <text class="trash-toggle__title">只看回收站</text>
+              <text class="trash-toggle__copy">已删除记录可进入详情恢复</text>
+            </view>
+            <text>{{draftFilters.deletedOnly ? '已开启' : '未开启'}}</text>
+          </button>
+        </view>
+      </scroll-view>
+
+      <view class="filter-sheet__footer safe-action">
+        <button class="button-secondary" bindtap="closeFilters">取消</button>
+        <button class="button-primary" bindtap="applyFilters">查看结果</button>
+      </view>
+    </view>
+  </view>
+</view>

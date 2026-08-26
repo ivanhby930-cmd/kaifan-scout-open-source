@@ -1,0 +1,58 @@
+.header-spacer {
+  position: relative;
+  width: 100%;
+}
+
+.header {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding-left: 28rpx;
+  background: rgba(244, 241, 235, 0.96);
+  border-bottom: 2rpx solid rgba(216, 213, 203, 0.78);
+}
+
+.header__content {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.header__back {
+  flex: 0 0 auto;
+  min-width: 88rpx;
+  min-height: 88rpx;
+  display: flex;
+  align-items: center;
+  color: #315b53;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.header__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.header__eyebrow {
+  color: #8b342e;
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+}
+
+.header__title {
+  overflow: hidden;
+  color: #202423;
+  font-family: "Songti SC", "STSong", serif;
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

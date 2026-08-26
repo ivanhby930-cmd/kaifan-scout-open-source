@@ -1,0 +1,4 @@
+module.exports = {
+  RECORDING_MAX_DURATION_MS: 10 * 60 * 1000,
+  EXPORT_MEDIA_LIMIT_BYTES: 32 * 1024 * 1024,
+};

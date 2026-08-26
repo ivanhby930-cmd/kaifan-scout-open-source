@@ -1,0 +1,136 @@
+.selector {
+  padding-bottom: calc(56rpx + env(safe-area-inset-bottom));
+}
+
+.selector__intro {
+  padding: 14rpx 4rpx 32rpx;
+}
+
+.selector__copy {
+  margin-top: 16rpx;
+  display: block;
+  color: var(--ink-muted);
+  font-size: 24rpx;
+  line-height: 1.65;
+}
+
+.type-stack {
+  margin-top: 16rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.type-card {
+  position: relative;
+  width: 100%;
+  min-height: 198rpx;
+  overflow: hidden;
+  padding: 26rpx 28rpx;
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+
+.type-card--recent {
+  border-color: var(--brand);
+  box-shadow: inset 8rpx 0 0 var(--brand);
+}
+
+.type-card__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.type-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.type-card__title {
+  font-family: "Songti SC", serif;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.type-card--site .type-card__title {
+  color: var(--jade);
+}
+
+.type-card--mode .type-card__title {
+  color: #365e6b;
+}
+
+.type-card--product .type-card__title {
+  color: var(--brand);
+}
+
+.type-card--object .type-card__title {
+  color: #846238;
+}
+
+.type-card--idea .type-card__title {
+  color: #6e587f;
+}
+
+.type-card__recent {
+  margin-left: 8rpx;
+  padding: 6rpx 10rpx;
+  border: 2rpx solid var(--brand);
+  color: var(--brand);
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.type-card__summary,
+.type-card__prompt {
+  display: block;
+}
+
+.type-card__summary {
+  margin-top: 12rpx;
+  color: var(--ink-muted);
+  font-size: 23rpx;
+  line-height: 1.55;
+}
+
+.type-card__prompt {
+  margin-top: 8rpx;
+  color: var(--brand);
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.estimator-entry {
+  width: 100%;
+  min-height: 112rpx;
+  padding: 18rpx 20rpx;
+  border-left: 8rpx solid var(--jade);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+}
+
+.estimator-entry__title,
+.estimator-entry__copy {
+  display: block;
+}
+
+.estimator-entry__title {
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.estimator-entry__copy {
+  margin-top: 6rpx;
+  color: var(--ink-muted);
+  font-size: 22rpx;
+}
+
+.estimator-entry__action {
+  color: var(--jade);
+  font-size: 22rpx;
+  font-weight: 700;
+}

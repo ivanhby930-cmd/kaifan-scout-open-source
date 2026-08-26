@@ -1,0 +1,93 @@
+<view class="page-shell estimator-page">
+  <app-header title="经营测算" eyebrow="店铺经营计算" back />
+
+  <view class="estimator-content">
+    <view class="estimator-intro">
+      <text class="section-title">有多少信息，就先算多少。</text>
+      <text class="estimator-intro__copy">空白字段不会阻止测算；每个结果都会显示依据、缺失项和可信度。</text>
+      <view class="estimator-source">
+        <text>{{loadedFromStore ? '已带入店铺档案' : '临时测算'}}</text>
+        <text>{{demoMode ? '本机公式 · 不联网' : (aiEnabled ? '公式 + AI 可用' : '本机公式')}}</text>
+      </view>
+    </view>
+
+    <view wx:for="{{sections}}" wx:key="id" class="estimator-section card">
+      <view class="estimator-section__head">
+        <text class="estimator-section__title">{{item.title}}</text>
+        <text class="estimator-section__copy">{{item.description}}</text>
+      </view>
+      <view class="estimator-section__fields">
+        <view wx:for="{{item.fields}}" wx:for-item="field" wx:key="path" class="estimator-field">
+          <text class="estimator-field__label">{{field.label}}</text>
+          <picker wx:if="{{field.control === 'select'}}" disabled="{{field.disabled}}" range="{{field.options}}" value="{{field.optionIndex}}" data-path="{{field.path}}" bindchange="onFieldSelect">
+            <view class="estimator-control estimator-picker {{field.disabled ? 'estimator-control--disabled' : ''}}">{{field.value || (field.disabled ? '请先选择大品类' : '请选择')}}</view>
+          </picker>
+          <view wx:else class="estimator-control-row">
+            <input class="estimator-control {{field.unit ? 'estimator-input--unit' : ''}}" type="{{field.control === 'text' ? 'text' : field.inputType}}" value="{{field.value}}" placeholder="{{field.placeholder}}" data-path="{{field.path}}" bindinput="onFieldInput" />
+            <text wx:if="{{field.unit}}" class="estimator-control-row__unit">{{field.unit}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{result}}" class="result">
+      <view class="result__head">
+        <view>
+          <text class="result__title">经营预估结果</text>
+          <text class="result__copy">已计算 {{result.availableCount}} 项经营指标 · 总体可信度 {{result.confidence}}</text>
+        </view>
+        <text class="status-pill">{{result.confidence}}可信度</text>
+      </view>
+
+      <view wx:if="{{result.validationErrors.length}}" class="result-warning">
+        <text class="result-warning__title">以下输入未参与相关计算</text>
+        <text wx:for="{{result.validationErrors}}" wx:key="*this">{{item}}</text>
+      </view>
+
+      <view class="scenario-list">
+        <view wx:for="{{result.scenarios}}" wx:key="key" class="scenario-card card">
+          <text class="scenario-card__title">{{item.label}}情景</text>
+          <view wx:if="{{item.rows.length}}">
+            <view wx:for="{{item.rows}}" wx:key="key" class="scenario-row">
+              <view>
+                <text class="scenario-row__label">{{item.label}}</text>
+                <text class="scenario-row__basis">{{item.basis}}</text>
+              </view>
+              <view>
+                <text class="scenario-row__value">{{item.value}}</text>
+                <text class="scenario-row__confidence">可信度 {{item.confidence}}</text>
+              </view>
+            </view>
+          </view>
+          <text wx:else class="scenario-card__empty">当前信息只能识别缺口，暂没有可计算指标。</text>
+        </view>
+      </view>
+
+      <view wx:if="{{result.missing.length}}" class="result-missing card">
+        <text class="result-missing__title">补充这些信息，可得到更多指标</text>
+        <view class="result-missing__chips">
+          <text wx:for="{{result.missing}}" wx:key="*this">{{item}}</text>
+        </view>
+      </view>
+
+      <button class="button-secondary result__sync" bindtap="syncToStore">同步本次结果到店铺档案</button>
+      <text class="result__sync-state">{{syncStatus}}</text>
+    </view>
+
+    <view class="ai-card card">
+      <view>
+        <text class="ai-card__title">AI 补充估算</text>
+        <text class="ai-card__copy">{{aiEnabled ? '会把当前测算资料发送给 DeepSeek V4 Pro 补充行业假设；最终金额仍由确定性公式计算。' : (demoMode ? '本地阶段保持关闭，不上传数据、不调用模型。' : 'AI 服务尚未配置，当前只使用确定性公式。')}}</text>
+      </view>
+      <button class="button-secondary" disabled="{{!aiEnabled || calculating}}" bindtap="calculateWithAi">AI 测算</button>
+    </view>
+  </view>
+
+  <view class="estimator-action safe-action">
+    <view>
+      <text class="estimator-action__label">部分输入也可计算</text>
+      <text class="estimator-action__copy">{{syncStatus}}</text>
+    </view>
+    <button class="button-primary" disabled="{{calculating}}" bindtap="calculate">{{calculating ? '测算中…' : '立即测算'}}</button>
+  </view>
+</view>

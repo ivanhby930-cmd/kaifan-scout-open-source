@@ -1,0 +1,400 @@
+<view class="page-shell editor-page">
+  <app-header title="{{title}}" eyebrow="{{typeLabel}}" back />
+
+  <view wx:if="{{quickMode}}" class="quick-scout">
+    <view class="quick-scout__head">
+      <text class="quick-scout__kicker">新建铺位档案</text>
+      <text class="quick-scout__title">先收集四项关键信息</text>
+      <text class="quick-scout__copy">位置、门头、品类、菜单；暂时拿不到的可以以后补。</text>
+      <text class="quick-scout__progress">已完成 {{quickCapture.completedCount}} / 4</text>
+    </view>
+
+    <view class="quick-capture">
+      <view class="quick-step {{quickCapture.locationComplete ? 'quick-step--done' : ''}}">
+        <view class="quick-step__head">
+          <text class="quick-step__title">1. 位置</text>
+          <text class="quick-step__state">{{quickCapture.locationComplete ? '已完成' : '待获取'}}</text>
+        </view>
+        <text class="quick-step__value">{{quickCapture.locationText}}</text>
+        <button disabled="{{asyncBusy || recordingState !== 'idle'}}" bindtap="chooseLocation">{{locationState === 'loading' ? '正在选择' : (quickCapture.locationComplete ? '重新选择' : '确认当前位置')}}</button>
+      </view>
+
+      <view class="quick-step {{quickCapture.storefrontCount ? 'quick-step--done' : ''}}">
+        <view class="quick-step__head">
+          <text class="quick-step__title">2. 门头</text>
+          <text class="quick-step__state">{{quickCapture.storefrontCount ? quickCapture.storefrontCount + ' 张' : '待拍摄'}}</text>
+        </view>
+        <text class="quick-step__value">拍正面全景，尽量带到左右相邻铺位。</text>
+        <button disabled="{{asyncBusy || recordingState !== 'idle'}}" data-purpose="storefront" bindtap="addImages">{{imageSelectionState === 'working' ? '图片保存中' : (quickCapture.storefrontCount ? '继续拍门头' : '拍门头照片')}}</button>
+      </view>
+
+      <view class="quick-step {{quickCapture.majorCategory ? 'quick-step--done' : ''}}">
+        <view class="quick-step__head">
+          <text class="quick-step__title">3. 品类</text>
+          <text class="quick-step__state">{{quickCapture.majorCategory ? '已选择' : '待选择'}}</text>
+        </view>
+        <view class="quick-category">
+          <picker mode="selector" range="{{majorCategoryOptions}}" data-field="major" bindchange="onQuickCategoryChange">
+            <view class="quick-category__picker">{{quickCapture.majorCategory || '选择大品类'}}</view>
+          </picker>
+          <picker mode="selector" range="{{minorCategoryOptions}}" disabled="{{!quickCapture.majorCategory}}" data-field="minor" bindchange="onQuickCategoryChange">
+            <view class="quick-category__picker {{!quickCapture.majorCategory ? 'quick-category__picker--disabled' : ''}}">{{quickCapture.minorCategory || (quickCapture.majorCategory ? '选择小品类' : '先选大品类')}}</view>
+          </picker>
+        </view>
+      </view>
+
+      <view class="quick-step {{quickCapture.menuCount ? 'quick-step--done' : ''}}">
+        <view class="quick-step__head">
+          <text class="quick-step__title">4. 菜单</text>
+          <text class="quick-step__state">{{quickCapture.menuCount ? quickCapture.menuCount + ' 张' : '待获取'}}</text>
+        </view>
+        <text class="quick-step__value">优先拍完整菜单、价格和招牌菜。</text>
+        <button disabled="{{asyncBusy || recordingState !== 'idle'}}" data-purpose="menu" bindtap="addImages">{{imageSelectionState === 'working' ? '图片保存中' : (quickCapture.menuCount ? '继续拍菜单' : '拍菜单照片')}}</button>
+      </view>
+    </view>
+
+    <view class="quick-measure">
+      <view class="quick-measure__head">
+        <view>
+          <text class="quick-measure__title">测距结果（可选）</text>
+          <text class="quick-measure__copy">面宽 × 纵深自动生成近似面积，后续仍可修正。</text>
+        </view>
+        <text class="quick-measure__area">{{quickAreaText}}</text>
+      </view>
+      <view class="quick-measure__grid">
+        <view>
+          <text>面宽</text>
+          <view class="field-control-row">
+            <input class="field-control field-input field-control-row__input--unit" type="digit" value="{{quickMeasurements.frontageWidthM}}" placeholder="可留空" data-field="frontageWidthM" bindinput="onQuickMeasurementInput" />
+            <text class="field-control-row__unit">米</text>
+          </view>
+        </view>
+        <view>
+          <text>纵深</text>
+          <view class="field-control-row">
+            <input class="field-control field-input field-control-row__input--unit" type="digit" value="{{quickMeasurements.depthM}}" placeholder="可留空" data-field="depthM" bindinput="onQuickMeasurementInput" />
+            <text class="field-control-row__unit">米</text>
+          </view>
+        </view>
+        <view>
+          <text>层高</text>
+          <view class="field-control-row">
+            <input class="field-control field-input field-control-row__input--unit" type="digit" value="{{quickMeasurements.ceilingHeightM}}" placeholder="可留空" data-field="ceilingHeightM" bindinput="onQuickMeasurementInput" />
+            <text class="field-control-row__unit">米</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="quick-note">
+      <text>现场补充（可选）</text>
+      <button wx:if="{{recordingState === 'idle'}}" disabled="{{asyncBusy}}" bindtap="startRecording">说一句现场情况</button>
+      <button wx:elif="{{recordingState === 'running' || recordingState === 'paused'}}" bindtap="stopRecording">结束录音</button>
+      <button wx:else disabled>保存录音中</button>
+    </view>
+
+    <view class="quick-scout__more">
+      <button class="button-secondary" bindtap="toggleAdvanced">{{advancedOpen ? '收起详细资料' : '进一步补充详细资料'}}</button>
+      <button wx:if="{{canSwitchType}}" class="button-quiet" disabled="{{asyncBusy || recordingState !== 'idle'}}" bindtap="openTypePicker">不是看铺？切换记录类型</button>
+    </view>
+    <view wx:if="{{audioPermissionMessage}}" class="permission-state permission-state--{{audioPermissionState}}">
+      <text>{{audioPermissionMessage}}</text>
+      <button wx:if="{{audioPermissionState === 'denied'}}" disabled="{{recordingState !== 'idle'}}" bindtap="openPermissionSettings">检查权限</button>
+    </view>
+  </view>
+
+  <view wx:else class="editor-intro">
+    <view class="editor-intro__identity">
+      <text class="editor-intro__code">{{typeCode}}</text>
+      <view>
+        <text class="editor-intro__title">{{typeLabel}}</text>
+        <text class="editor-intro__status">{{saveStatus}}</text>
+      </view>
+      <button wx:if="{{canSwitchType}}" class="editor-intro__switch" disabled="{{asyncBusy || recordingState !== 'idle'}}" bindtap="openTypePicker">安全切换类型</button>
+    </view>
+    <text class="editor-intro__rule">事实、判断和待验证问题分开记录，后续 AI 才能可靠引用。</text>
+    <view class="quick-actions">
+      <button disabled="{{asyncBusy || recordingState !== 'idle'}}" bindtap="addImages">{{imageSelectionState === 'working' ? '图片选择保存中' : '拍照 / 相册'}}</button>
+      <button wx:if="{{recordingState === 'idle'}}" disabled="{{asyncBusy}}" bindtap="startRecording">开始录音</button>
+      <button wx:elif="{{recordingState === 'running' || recordingState === 'paused'}}" bindtap="stopRecording">结束录音</button>
+      <button wx:else disabled>保存录音中</button>
+      <button disabled="{{asyncBusy || recordingState !== 'idle'}}" bindtap="chooseLocation">选择位置</button>
+    </view>
+    <view wx:if="{{audioPermissionMessage}}" class="permission-state permission-state--{{audioPermissionState}}">
+      <text>{{audioPermissionMessage}}</text>
+      <button wx:if="{{audioPermissionState === 'denied'}}" disabled="{{recordingState !== 'idle'}}" bindtap="openPermissionSettings">检查权限</button>
+    </view>
+  </view>
+
+  <view class="editor-content">
+    <view wx:for="{{sections}}" wx:for-item="section" wx:for-index="sectionIndex" wx:key="id" class="form-section card">
+      <button class="form-section__toggle" data-section-id="{{section.id}}" bindtap="toggleSection">
+        <view class="form-section__head">
+          <view class="form-section__title-row">
+            <view>
+              <text class="form-section__index">{{sectionIndex + 1}}</text>
+              <text class="form-section__title">{{section.title}}</text>
+            </view>
+            <text class="form-section__state">{{section.expanded ? '收起' : '展开'}}</text>
+          </view>
+          <text wx:if="{{section.description}}" class="form-section__description">{{section.description}}</text>
+        </view>
+      </button>
+
+      <view wx:if="{{section.id === 'context' && section.expanded}}" class="location-action">
+        <view>
+          <text class="location-action__title">位置状态 · {{locationStateLabel}}</text>
+          <text class="location-action__copy">{{locationMessage}}</text>
+        </view>
+        <view class="location-action__buttons">
+          <button disabled="{{asyncBusy || recordingState !== 'idle'}}" bindtap="chooseLocation">{{locationState === 'loading' ? '定位中' : '选择位置'}}</button>
+          <button disabled="{{asyncBusy}}" bindtap="useManualLocation">手工填写</button>
+          <button wx:if="{{locationState === 'denied'}}" disabled="{{asyncBusy || recordingState !== 'idle'}}" bindtap="openPermissionSettings">检查权限</button>
+        </view>
+      </view>
+
+      <view wx:if="{{section.expanded}}" class="form-section__fields">
+        <view wx:for="{{section.fields}}" wx:for-item="field" wx:for-index="fieldIndex" wx:key="path" class="form-field">
+          <view class="form-field__label-row">
+            <text class="form-field__label">{{field.label}}</text>
+            <text wx:if="{{field.systemHint}}" class="form-field__hint">{{field.systemHint}}</text>
+          </view>
+
+          <textarea wx:if="{{field.control === 'textarea'}}" class="field-control field-textarea" value="{{field.value}}" placeholder="{{field.placeholder || '可留空，稍后补充'}}" auto-height maxlength="-1" data-path="{{field.path}}" bindinput="onFieldInput" />
+
+          <view wx:elif="{{field.control === 'text' || field.control === 'number' || field.control === 'money'}}" class="field-control-row">
+            <input class="field-control field-input {{field.unit ? 'field-control-row__input--unit' : ''}}" type="{{field.control === 'number' || field.control === 'money' ? 'digit' : 'text'}}" value="{{field.value}}" placeholder="{{field.placeholder || '可留空'}}" data-path="{{field.path}}" bindinput="onFieldInput" />
+            <text wx:if="{{field.unit}}" class="field-control-row__unit">{{field.unit}}</text>
+          </view>
+
+          <view wx:elif="{{field.control === 'datetime'}}" class="datetime-grid">
+            <picker mode="date" value="{{field.dateValue}}" data-path="{{field.path}}" bindchange="onDateChange">
+              <view class="field-control field-picker">{{field.dateValue}}</view>
+            </picker>
+            <picker mode="time" value="{{field.timeValue}}" data-path="{{field.path}}" bindchange="onTimeChange">
+              <view class="field-control field-picker">{{field.timeValue}}</view>
+            </picker>
+          </view>
+
+          <picker wx:elif="{{field.control === 'select'}}" disabled="{{field.disabled}}" range="{{field.optionLabelsText}}" value="{{field.pickerIndex}}" data-path="{{field.path}}" data-section-index="{{sectionIndex}}" data-field-index="{{fieldIndex}}" bindchange="onSelectChange">
+            <view class="field-control field-picker">{{field.selectedLabel}}</view>
+          </picker>
+
+          <view wx:elif="{{field.control === 'multi-select'}}" class="chip-row">
+            <button wx:for="{{field.options}}" wx:for-item="option" wx:key="value" class="chip {{option.selected ? 'chip--active' : ''}}" data-path="{{field.path}}" data-value="{{option.value}}" bindtap="onMultiToggle">{{option.label}}</button>
+          </view>
+
+          <view wx:elif="{{field.control === 'tags' || field.control === 'string-list'}}" class="list-editor">
+            <view class="list-editor__input-row">
+              <input class="field-control field-input" value="{{listDrafts[field.draftKey]}}" placeholder="{{field.placeholder || '输入一项后添加'}}" data-key="{{field.draftKey}}" bindinput="onListDraftInput" />
+              <button class="list-editor__add" data-path="{{field.path}}" data-key="{{field.draftKey}}" bindtap="addListItem">添加</button>
+            </view>
+            <view wx:if="{{field.value.length}}" class="list-editor__items">
+              <view wx:for="{{field.value}}" wx:for-item="listItem" wx:key="*this" class="list-editor__item">
+                <text>{{field.control === 'tags' ? '#' : ''}}{{listItem}}</text>
+                <button class="list-editor__remove" data-path="{{field.path}}" data-value="{{listItem}}" bindtap="removeListItem" aria-label="移除">移除</button>
+              </view>
+            </view>
+            <view wx:if="{{field.control === 'tags' && field.suggestions.length}}" class="tag-suggestions">
+              <text class="tag-suggestions__label">历史标签建议</text>
+              <view class="chip-row">
+                <button wx:for="{{field.suggestions}}" wx:key="*this" class="chip" data-path="{{field.path}}" data-value="{{item}}" bindtap="addSuggestedTag">#{{item}}</button>
+              </view>
+            </view>
+          </view>
+
+          <view wx:elif="{{field.control === 'relations' || field.control === 'relation-one'}}" class="relation-field">
+            <view wx:if="{{field.control === 'relations' && field.value.length}}" class="relation-field__selected">
+              <view wx:for="{{field.value}}" wx:key="*this" class="list-editor__item">
+                <text>{{item}}</text>
+                <button class="list-editor__remove" data-path="{{field.path}}" data-record-no="{{item}}" bindtap="removeRelation">移除</button>
+              </view>
+            </view>
+            <view wx:elif="{{field.control === 'relation-one' && field.value}}" class="list-editor__item">
+              <text>{{field.value}}</text>
+              <button class="list-editor__remove" data-path="{{field.path}}" data-record-no="{{field.value}}" bindtap="removeRelation">移除</button>
+            </view>
+            <text wx:else class="relation-field__empty">尚未关联记录</text>
+            <button class="button-secondary relation-field__button" data-path="{{field.path}}" data-relation-type="{{field.relationType}}" data-multiple="{{field.control === 'relations'}}" bindtap="openRelationPicker">搜索并选择</button>
+          </view>
+
+          <view wx:elif="{{field.control === 'traffic-samples'}}" class="traffic-editor">
+            <view wx:for="{{field.value}}" wx:for-item="sample" wx:for-index="sampleIndex" wx:key="sampleId" class="traffic-sample">
+              <view class="traffic-sample__head">
+                <text>人流样本 {{sampleIndex + 1}}</text>
+                <button class="traffic-sample__remove" data-index="{{sampleIndex}}" bindtap="removeTrafficSample">删除样本</button>
+              </view>
+              <view class="traffic-grid">
+                <view class="traffic-control">
+                  <text class="traffic-control__label">观察日期</text>
+                  <picker mode="date" value="{{sample.observedDate}}" data-index="{{sampleIndex}}" data-key="observedAt" bindchange="updateTraffic">
+                    <view class="field-control field-picker">{{sample.observedDate}}</view>
+                  </picker>
+                </view>
+                <view class="traffic-control">
+                  <text class="traffic-control__label">观察时段</text>
+                  <input class="field-control field-input" value="{{sample.timeSlot}}" placeholder="如 11:30—12:00" data-index="{{sampleIndex}}" data-key="timeSlot" bindinput="updateTraffic" />
+                </view>
+                <view class="traffic-control">
+                  <text class="traffic-control__label">日期类型</text>
+                  <picker range="{{dayTypeOptions}}" value="{{sample.dayTypeIndex}}" data-index="{{sampleIndex}}" bindchange="updateTrafficDayType">
+                    <view class="field-control field-picker">{{sample.dayType}}</view>
+                  </picker>
+                </view>
+                <view class="traffic-control">
+                  <text class="traffic-control__label">天气</text>
+                  <input class="field-control field-input" value="{{sample.weather}}" placeholder="晴、雨、炎热…" data-index="{{sampleIndex}}" data-key="weather" bindinput="updateTraffic" />
+                </view>
+              </view>
+              <view class="traffic-control">
+                <text class="traffic-control__label">人流描述</text>
+                <textarea class="field-control field-textarea field-textarea--compact" value="{{sample.description}}" placeholder="排队、停留、经过和时段特点" auto-height maxlength="-1" data-index="{{sampleIndex}}" data-key="description" bindinput="updateTraffic" />
+              </view>
+              <view class="traffic-control">
+                <text class="traffic-control__label">主要人群</text>
+                <input class="field-control field-input" value="{{sample.audience}}" placeholder="白领、家庭客、学生…" data-index="{{sampleIndex}}" data-key="audience" bindinput="updateTraffic" />
+              </view>
+              <view class="traffic-sample__count">
+                <view>
+                  <text class="traffic-control__label">是否实际计数</text>
+                  <text class="traffic-control__note">开启后填写观察分钟数和人数</text>
+                </view>
+                <switch color="#2F6B5D" checked="{{sample.counted}}" data-index="{{sampleIndex}}" bindchange="updateTrafficCounted" />
+              </view>
+              <view wx:if="{{sample.counted}}" class="traffic-grid">
+                <view class="traffic-control">
+                  <text class="traffic-control__label">观察分钟数</text>
+                  <input class="field-control field-input" type="number" value="{{sample.durationMinutes}}" placeholder="分钟" data-index="{{sampleIndex}}" data-key="durationMinutes" bindinput="updateTraffic" />
+                </view>
+                <view class="traffic-control">
+                  <text class="traffic-control__label">人数</text>
+                  <input class="field-control field-input" type="number" value="{{sample.peopleCount}}" placeholder="人数" data-index="{{sampleIndex}}" data-key="peopleCount" bindinput="updateTraffic" />
+                </view>
+              </view>
+            </view>
+            <button class="button-secondary traffic-editor__add" bindtap="addTrafficSample">追加一条人流样本</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!quickMode || advancedOpen}}" class="form-section card media-section">
+      <view class="form-section__head media-section__head">
+        <view>
+          <text class="form-section__index">M</text>
+          <text class="form-section__title">照片与录音</text>
+        </view>
+        <text class="media-section__count">图片 {{imageCount}} / 9</text>
+      </view>
+
+      <view class="media-actions">
+        <button class="button-secondary" disabled="{{imageCount >= 9 || asyncBusy || recordingState !== 'idle'}}" bindtap="addImages">{{imageSelectionState === 'working' ? '图片选择保存中' : '拍照 / 相册'}}</button>
+        <button wx:if="{{recordingState === 'idle'}}" class="button-secondary" disabled="{{asyncBusy}}" bindtap="startRecording">开始录音</button>
+        <button wx:elif="{{recordingState === 'running'}}" class="button-secondary" bindtap="pauseRecording">暂停 {{recordingElapsedText}}</button>
+        <button wx:elif="{{recordingState === 'paused'}}" class="button-secondary" bindtap="resumeRecording">继续 {{recordingElapsedText}}</button>
+        <button wx:else class="button-secondary" disabled>正在保存录音</button>
+      </view>
+      <button wx:if="{{recordingState === 'running' || recordingState === 'paused'}}" class="button-primary recording-stop" bindtap="stopRecording">结束并保留录音</button>
+
+      <view wx:if="{{demoMode}}" class="transcript-notice">
+        <text class="transcript-notice__title">本地模式未接入自动转写</text>
+        <text class="transcript-notice__copy">录音会先安全保留；可在下方手工补录文字，或以后配置云函数后重试。</text>
+      </view>
+
+      <view wx:if="{{media.length}}" class="media-list">
+        <view wx:for="{{media}}" wx:key="mediaId" class="media-item">
+          <view class="media-item__head">
+            <view>
+              <text class="media-item__kind">{{item.kind === 'image' ? '图片' : '录音'}}</text>
+              <text class="media-item__state">{{item.kind === 'audio' ? item.durationText + ' · ' + item.transcriptStatusLabel : item.saveStatusLabel}}</text>
+            </view>
+            <view class="media-item__tools">
+              <button wx:if="{{item.saveStatus === 'failed'}}" disabled="{{asyncBusy}}" data-media-id="{{item.mediaId}}" bindtap="retryMediaSave">重试保存</button>
+              <button wx:if="{{index > 0}}" data-index="{{index}}" data-direction="-1" bindtap="moveMedia">前移</button>
+              <button wx:if="{{index < media.length - 1}}" data-index="{{index}}" data-direction="1" bindtap="moveMedia">后移</button>
+              <button class="media-item__remove" data-media-id="{{item.mediaId}}" bindtap="removeMedia">移除</button>
+            </view>
+          </view>
+
+          <button wx:if="{{item.kind === 'image'}}" class="image-preview" data-media-id="{{item.mediaId}}" bindtap="previewImage">
+            <image wx:if="{{!item.isSample}}" src="{{item.displayPath}}" mode="aspectFill" />
+            <view wx:else class="image-preview__sample">
+              <text>本地示例图片</text>
+              <text>{{item.localPath}}</text>
+            </view>
+          </button>
+          <button wx:else class="audio-play" disabled="{{recordingState !== 'idle'}}" data-media-id="{{item.mediaId}}" bindtap="playAudio">播放原录音</button>
+
+          <view wx:if="{{item.kind === 'image'}}" class="media-caption">
+            <text class="traffic-control__label">图片说明</text>
+            <input class="field-control field-input" value="{{item.caption}}" placeholder="门头、动线、价签或需要留意的细节" data-media-id="{{item.mediaId}}" bindinput="onMediaCaption" />
+          </view>
+
+          <view wx:else class="transcript-editor">
+            <view class="transcript-editor__head">
+              <text class="traffic-control__label">转写原文</text>
+              <button class="transcript-editor__retry" disabled="{{asyncBusy}}" data-media-id="{{item.mediaId}}" bindtap="retryTranscript">重试转写</button>
+            </view>
+            <textarea class="field-control field-textarea" value="{{item.transcript}}" placeholder="可手工补录，编辑后标记为人工校对" auto-height maxlength="-1" data-media-id="{{item.mediaId}}" bindinput="onTranscriptInput" />
+            <text wx:if="{{item.transcriptStatus === 'failed'}}" class="transcript-editor__failure">转写失败不影响记录保存，原音频仍保留。</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="editor-action safe-action {{keyboardOpen ? 'editor-action--keyboard' : ''}}" style="bottom: {{keyboardHeight}}px;">
+    <view>
+      <text class="editor-action__label">本地保存状态</text>
+      <text class="editor-action__status">{{saveStatus}}</text>
+    </view>
+    <button class="button-primary editor-action__button" disabled="{{isSaving || asyncBusy || recordingState !== 'idle'}}" bindtap="saveRecord">{{recordingState !== 'idle' ? '请先结束录音' : (asyncBusy ? asyncBusyMessage : (isSaving ? '正在保存' : (quickMode ? '保存铺位档案' : '保存记录')))}}</button>
+  </view>
+
+  <view wx:if="{{typePickerOpen}}" class="type-picker-mask" catchtouchmove="preventTouchMove">
+    <view class="type-picker-sheet">
+      <view class="type-picker-sheet__head">
+        <view>
+          <text class="section-kicker">专属字段留有本地快照</text>
+          <text class="type-picker-sheet__title">安全切换记录类型</text>
+        </view>
+        <button class="button-quiet" bindtap="closeTypePicker">取消</button>
+      </view>
+      <scroll-view class="type-picker-list" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}">
+        <button wx:for="{{typeOptions}}" wx:key="value" class="type-picker-option {{item.value === activeType ? 'type-picker-option--active' : ''}}" data-type="{{item.value}}" bindtap="chooseType">
+          <text class="type-picker-option__code">{{item.code}}</text>
+          <view>
+            <text class="type-picker-option__label">{{item.label}}</text>
+            <text class="type-picker-option__state">{{item.value === activeType ? '当前类型' : '切换并保留当前快照'}}</text>
+          </view>
+        </button>
+      </scroll-view>
+    </view>
+  </view>
+
+  <view wx:if="{{relationPicker.open}}" class="relation-mask" catchtouchmove="preventTouchMove">
+    <view class="relation-sheet">
+      <view class="relation-sheet__head">
+        <view>
+          <text class="section-kicker">只保存记录编号</text>
+          <text class="relation-sheet__title">选择关联记录</text>
+        </view>
+        <button class="button-quiet" bindtap="closeRelationPicker">完成</button>
+      </view>
+      <view class="relation-search">
+        <icon type="search" size="16" color="#69736E" />
+        <input value="{{relationPicker.keyword}}" placeholder="搜标题、编号或标签" bindinput="onRelationSearch" />
+      </view>
+      <scroll-view class="relation-sheet__list" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}">
+        <button wx:for="{{relationPicker.options}}" wx:key="recordNo" class="relation-option {{item.selected ? 'relation-option--selected' : ''}}" data-record-no="{{item.recordNo}}" bindtap="toggleRelation">
+          <view>
+            <text class="relation-option__title">{{item.title}}</text>
+            <text class="relation-option__meta">{{item.typeLabel}} · {{item.recordNo}}</text>
+          </view>
+          <text>{{item.selected ? '已选' : '选择'}}</text>
+        </button>
+        <view wx:if="{{!relationPicker.options.length}}" class="relation-empty">没有匹配记录</view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

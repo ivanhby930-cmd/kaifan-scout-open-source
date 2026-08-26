@@ -1,0 +1,167 @@
+<view class="page-shell detail-page">
+  <app-header title="侦察详情" eyebrow="{{card ? card.typeLongLabel : '记录详情'}}" back />
+
+  <view wx:if="{{loading}}" class="detail-content">
+    <view class="detail-section">
+      <text class="detail-section__title">正在读取记录</text>
+      <text class="detail-empty">请稍候，原数据不会被修改。</text>
+    </view>
+  </view>
+
+  <view wx:elif="{{loadError}}" class="detail-content">
+    <view class="detail-section">
+      <text class="detail-section__title">暂时无法显示这条记录</text>
+      <text class="detail-empty">{{loadError}}</text>
+      <button class="button-secondary" bindtap="goHome">返回 KFCD 首页</button>
+    </view>
+  </view>
+
+  <view wx:else class="detail-content">
+    <view class="detail-identity">
+      <view class="detail-identity__top">
+        <view class="detail-type">
+          <text class="detail-type__code {{card.typeClass}}">{{card.typeCode}}</text>
+          <text>{{card.typeLongLabel}}</text>
+        </view>
+        <text class="status-pill status-pill--{{record.status}}">{{deleted ? '已删除' : card.statusLabel}}</text>
+      </view>
+      <text class="detail-record-no">{{record.recordNo}}</text>
+      <text class="detail-title">{{record.title}}</text>
+      <view class="detail-meta">
+        <text>{{card.observedText}}</text>
+        <text wx:if="{{locationDetails.name}}">地点：{{locationDetails.name}}</text>
+        <text wx:if="{{locationDetails.address}}">地址：{{locationDetails.address}}</text>
+        <text wx:if="{{locationDetails.latitude}}">纬度：{{locationDetails.latitude}}</text>
+        <text wx:if="{{locationDetails.longitude}}">经度：{{locationDetails.longitude}}</text>
+        <text wx:if="{{!locationDetails.name && !locationDetails.address && !locationDetails.latitude && !locationDetails.longitude}}">地点待补</text>
+        <text>{{record.sourceType || '来源待补'}} · 信心 {{record.confidence}}</text>
+      </view>
+      <view class="detail-tags" wx:if="{{record.tags.length}}">
+        <text wx:for="{{record.tags}}" wx:key="*this">#{{item}}</text>
+      </view>
+    </view>
+
+    <view class="detail-classification">
+      <view>
+        <text class="detail-classification__label">餐饮分类档案</text>
+        <text class="detail-classification__store">{{card.storeName || '未分类记录'}}</text>
+        <text class="detail-classification__path">{{card.categoryText}} · {{card.venueText}}</text>
+      </view>
+      <button wx:if="{{storeRouteKey}}" class="detail-classification__action" bindtap="openStore">店铺档案</button>
+    </view>
+
+    <view wx:if="{{deleted}}" class="deleted-notice">
+      <view>
+        <text class="deleted-notice__title">这条记录在回收站</text>
+        <text class="deleted-notice__copy">数据和关联都还保留，可以恢复后继续编辑。</text>
+      </view>
+      <button class="button-primary" bindtap="restoreRecord">恢复记录</button>
+    </view>
+
+    <view class="evidence-grid">
+      <view class="evidence-block evidence-block--facts">
+        <text class="evidence-block__label">观察事实</text>
+        <text class="evidence-block__body">{{record.facts || '尚未补充观察事实'}}</text>
+      </view>
+      <view class="evidence-block evidence-block--judgement">
+        <text class="evidence-block__label">个人判断</text>
+        <text class="evidence-block__body">{{record.judgement || '尚未补充个人判断'}}</text>
+      </view>
+      <view class="evidence-block evidence-block--questions">
+        <text class="evidence-block__label">待验证问题 · {{record.questions.length}}</text>
+        <view wx:if="{{record.questions.length}}" class="question-list">
+          <text wx:for="{{record.questions}}" wx:key="*this">{{index + 1}}. {{item}}</text>
+        </view>
+        <text wx:else class="evidence-block__body">暂无待验证问题</text>
+      </view>
+    </view>
+
+    <view wx:for="{{typeGroups}}" wx:key="id" class="detail-section">
+      <view class="detail-section__head">
+        <text class="section-kicker">结构化字段</text>
+        <text class="detail-section__title">{{item.title}}</text>
+      </view>
+      <view class="detail-fields">
+        <view wx:for="{{item.fields}}" wx:for-item="field" wx:key="path" class="detail-field">
+          <text class="detail-field__label">{{field.label}}</text>
+          <view wx:if="{{field.control === 'traffic-samples'}}" class="traffic-read">
+            <view wx:for="{{field.value}}" wx:for-item="sample" wx:key="label" class="traffic-read__item">
+              <text>{{sample.label}}</text>
+              <text>{{sample.value}}</text>
+            </view>
+          </view>
+          <text wx:else class="detail-field__value">{{field.value}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="detail-section">
+      <view class="detail-section__head">
+        <text class="section-kicker">原始证据</text>
+        <text class="detail-section__title">照片与录音 · {{media.length}}</text>
+      </view>
+      <view wx:if="{{media.length}}" class="detail-media">
+        <view wx:for="{{media}}" wx:key="mediaId" class="detail-media__item">
+          <text class="detail-media__caption">原文件状态：{{item.saveStatusLabel}}</text>
+          <button wx:if="{{item.kind === 'image'}}" class="detail-media__preview" data-media-id="{{item.mediaId}}" bindtap="previewImage">
+            <image wx:if="{{!item.isSample}}" src="{{item.displayPath}}" mode="aspectFill" />
+            <view wx:else class="detail-media__sample">本地示例图片 · {{item.localPath}}</view>
+          </button>
+          <button wx:else class="detail-media__audio" data-media-id="{{item.mediaId}}" bindtap="playAudio">播放原录音 · {{item.durationText}}</button>
+          <text wx:if="{{item.caption}}" class="detail-media__caption">图片说明：{{item.caption}}</text>
+          <view wx:if="{{item.kind === 'audio'}}" class="detail-media__transcript">
+            <text>转写状态：{{item.transcriptStatusLabel}}</text>
+            <text>{{item.transcript || '暂无转写，可进入编辑页手工补录'}}</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="detail-empty">未添加照片或录音</view>
+    </view>
+
+    <view class="detail-section">
+      <view class="detail-section__head">
+        <text class="section-kicker">关联记录</text>
+        <text class="detail-section__title">关联与被关联</text>
+      </view>
+      <view class="relation-read">
+        <text class="relation-read__label">本记录直接关联</text>
+        <button wx:for="{{relations}}" wx:key="recordNo" class="relation-read__item" data-record-no="{{item.recordNo}}" bindtap="openRelation">
+          <view>
+            <text>{{item.title}}</text>
+            <text>{{item.recordNo}} · {{item.deletedAt ? '记录已删除，可恢复' : item.typeLabel}}</text>
+          </view>
+          <text>查看</text>
+        </button>
+        <view wx:for="{{missingRelations}}" wx:key="*this" class="relation-read__missing">关联编号 {{item}} 暂无可解析记录</view>
+        <text wx:if="{{!relations.length && !missingRelations.length}}" class="detail-empty">暂无直接关联</text>
+
+        <text class="relation-read__label relation-read__label--reverse">其他记录关联到这里</text>
+        <button wx:for="{{reverseRelations}}" wx:key="recordNo" class="relation-read__item" data-record-no="{{item.recordNo}}" bindtap="openRelation">
+          <view>
+            <text>{{item.title}}</text>
+            <text>{{item.recordNo}} · {{item.deletedAt ? '记录已删除，可恢复' : item.typeLabel}}</text>
+          </view>
+          <text>查看</text>
+        </button>
+        <text wx:if="{{!reverseRelations.length}}" class="detail-empty">暂无反向关联</text>
+      </view>
+    </view>
+
+    <view wx:if="{{originDetails}}" class="origin-note">
+      <text class="origin-note__title">由灵感闪记整理而来</text>
+      <text class="origin-note__copy">原始内容：{{originDetails.text}}</text>
+      <text class="origin-note__copy">转换时间：{{originDetails.convertedAt}}；记录编号没有变化。</text>
+    </view>
+
+    <view class="detail-actions">
+      <button wx:if="{{record.type === 'idea' && !deleted}}" class="button-secondary" bindtap="convertIdea">整理为其他类型</button>
+      <button wx:if="{{!deleted && record.status !== 'archived'}}" class="button-secondary" bindtap="archiveRecord">归档记录</button>
+      <button wx:if="{{!deleted && record.status === 'archived'}}" class="button-secondary" bindtap="unarchiveRecord">恢复为待整理</button>
+      <button wx:if="{{!deleted}}" class="button-danger" bindtap="deleteRecord">移到回收站</button>
+    </view>
+  </view>
+
+  <view wx:if="{{record && !deleted}}" class="detail-action safe-action">
+    <button class="button-primary" bindtap="editRecord">继续编辑这条侦察</button>
+  </view>
+</view>
